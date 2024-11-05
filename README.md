@@ -5,6 +5,9 @@ El proyecto consiste en una aplicación tipo "Todo-List" utilizando tecnologías
 
 ![](./docs/1.png)
 
+## Funcionamiento
+![](./docs/7.png)
+
 #### Componentes del Proyecto
 
 1. **Aplicación Todo-List:**
