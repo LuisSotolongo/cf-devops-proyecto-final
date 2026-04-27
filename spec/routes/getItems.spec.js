@@ -1,19 +1,37 @@
 const db = require('../../src/persistence');
 const getItems = require('../../src/routes/getItems');
-const ITEMS = [{ id: 12345 }];
 
 jest.mock('../../src/persistence', () => ({
     getItems: jest.fn(),
 }));
 
-test('it gets items correctly', async () => {
-    const req = {};
-    const res = { send: jest.fn() };
-    db.getItems.mockReturnValue(Promise.resolve(ITEMS));
+describe('GET /items — getItems', () => {
+    let req, res;
 
-    await getItems(req, res);
+    beforeEach(() => {
+        jest.clearAllMocks();
+        req = {};
+        res = { send: jest.fn() };
+    });
 
-    expect(db.getItems.mock.calls.length).toBe(1);
-    expect(res.send.mock.calls[0].length).toBe(1);
-    expect(res.send.mock.calls[0][0]).toEqual(ITEMS);
+    test('returns all items from the database', async () => {
+        const items = [
+            { id: 'abc-123', name: 'Tarea 1', completed: false },
+            { id: 'def-456', name: 'Tarea 2', completed: true },
+        ];
+        db.getItems.mockResolvedValue(items);
+
+        await getItems(req, res);
+
+        expect(db.getItems).toHaveBeenCalledTimes(1);
+        expect(res.send).toHaveBeenCalledWith(items);
+    });
+
+    test('returns empty array when no items exist', async () => {
+        db.getItems.mockResolvedValue([]);
+
+        await getItems(req, res);
+
+        expect(res.send).toHaveBeenCalledWith([]);
+    });
 });

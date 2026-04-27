@@ -1,33 +1,63 @@
 const db = require('../../src/persistence');
+const metrics = require('../../src/metrics');
 const updateItem = require('../../src/routes/updateItem');
-const ITEM = { id: 12345 };
 
 jest.mock('../../src/persistence', () => ({
-    getItem: jest.fn(),
     updateItem: jest.fn(),
+    getItem: jest.fn(),
 }));
 
-test('it updates items correctly', async () => {
-    const req = {
-        params: { id: 1234 },
-        body: { name: 'New title', completed: false },
-    };
-    const res = { send: jest.fn() };
+jest.mock('../../src/metrics', () => ({
+    todosCompletedTotal: { inc: jest.fn() },
+}));
 
-    db.getItem.mockReturnValue(Promise.resolve(ITEM));
+describe('PUT /items/:id — updateItem', () => {
+    let req, res;
 
-    await updateItem(req, res);
-
-    expect(db.updateItem.mock.calls.length).toBe(1);
-    expect(db.updateItem.mock.calls[0][0]).toBe(req.params.id);
-    expect(db.updateItem.mock.calls[0][1]).toEqual({
-        name: 'New title',
-        completed: false,
+    beforeEach(() => {
+        jest.clearAllMocks();
+        res = { send: jest.fn() };
     });
 
-    expect(db.getItem.mock.calls.length).toBe(1);
-    expect(db.getItem.mock.calls[0][0]).toBe(req.params.id);
+    test('updates item name and completed status', async () => {
+        req = {
+            params: { id: 'abc-123' },
+            body: { name: 'Tarea actualizada', completed: false },
+        };
+        const updatedItem = { id: 'abc-123', name: 'Tarea actualizada', completed: false };
+        db.getItem.mockResolvedValue(updatedItem);
 
-    expect(res.send.mock.calls[0].length).toBe(1);
-    expect(res.send.mock.calls[0][0]).toEqual(ITEM);
+        await updateItem(req, res);
+
+        expect(db.updateItem).toHaveBeenCalledWith('abc-123', {
+            name: 'Tarea actualizada',
+            completed: false,
+        });
+        expect(db.getItem).toHaveBeenCalledWith('abc-123');
+        expect(res.send).toHaveBeenCalledWith(updatedItem);
+    });
+
+    test('increments todosCompletedTotal when marking as completed', async () => {
+        req = {
+            params: { id: 'abc-123' },
+            body: { name: 'Tarea', completed: true },
+        };
+        db.getItem.mockResolvedValue({ id: 'abc-123', name: 'Tarea', completed: true });
+
+        await updateItem(req, res);
+
+        expect(metrics.todosCompletedTotal.inc).toHaveBeenCalledTimes(1);
+    });
+
+    test('does NOT increment todosCompletedTotal when marking as incomplete', async () => {
+        req = {
+            params: { id: 'abc-123' },
+            body: { name: 'Tarea', completed: false },
+        };
+        db.getItem.mockResolvedValue({ id: 'abc-123', name: 'Tarea', completed: false });
+
+        await updateItem(req, res);
+
+        expect(metrics.todosCompletedTotal.inc).not.toHaveBeenCalled();
+    });
 });

@@ -1,20 +1,40 @@
 const db = require('../../src/persistence');
+const metrics = require('../../src/metrics');
 const deleteItem = require('../../src/routes/deleteItem');
-const ITEM = { id: 12345 };
 
 jest.mock('../../src/persistence', () => ({
     removeItem: jest.fn(),
-    getItem: jest.fn(),
 }));
 
-test('it removes item correctly', async () => {
-    const req = { params: { id: 12345 } };
-    const res = { sendStatus: jest.fn() };
+jest.mock('../../src/metrics', () => ({
+    todosDeletedTotal: { inc: jest.fn() },
+}));
 
-    await deleteItem(req, res);
+describe('DELETE /items/:id — deleteItem', () => {
+    let req, res;
 
-    expect(db.removeItem.mock.calls.length).toBe(1);
-    expect(db.removeItem.mock.calls[0][0]).toBe(req.params.id);
-    expect(res.sendStatus.mock.calls[0].length).toBe(1);
-    expect(res.sendStatus.mock.calls[0][0]).toBe(200);
+    beforeEach(() => {
+        jest.clearAllMocks();
+        req = { params: { id: 'abc-123' } };
+        res = { sendStatus: jest.fn() };
+    });
+
+    test('removes the item from the database', async () => {
+        await deleteItem(req, res);
+
+        expect(db.removeItem).toHaveBeenCalledTimes(1);
+        expect(db.removeItem).toHaveBeenCalledWith('abc-123');
+    });
+
+    test('responds with status 200', async () => {
+        await deleteItem(req, res);
+
+        expect(res.sendStatus).toHaveBeenCalledWith(200);
+    });
+
+    test('increments todosDeletedTotal metric', async () => {
+        await deleteItem(req, res);
+
+        expect(metrics.todosDeletedTotal.inc).toHaveBeenCalledTimes(1);
+    });
 });
