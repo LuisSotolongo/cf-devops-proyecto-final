@@ -1,0 +1,26 @@
+# Dependencias
+node_modules/
+
+# Logs
+npm-debug.log*
+*.log
+
+# Reportes de load testing
+loadtest/results/*.html
+loadtest/results/*.json
+
+# SQLite local
+*.db
+
+# OS
+.DS_Store
+Thumbs.db
+
+# IDE
+.vscode/
+.idea/
+
+# Docker volumes locales
+mysql_data/
+prometheus_data/
+grafana_data/

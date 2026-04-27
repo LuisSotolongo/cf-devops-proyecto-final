@@ -1,13 +1,15 @@
+const crypto = require('node:crypto');
 const db = require('../persistence');
-const {v4 : uuid} = require('uuid');
+const { todosCreatedTotal } = require('../metrics');
 
 module.exports = async (req, res) => {
     const item = {
-        id: uuid(),
+        id: crypto.randomUUID(),
         name: req.body.name,
         completed: false,
     };
 
     await db.storeItem(item);
+    todosCreatedTotal.inc();
     res.send(item);
 };
